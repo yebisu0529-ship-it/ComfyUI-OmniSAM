@@ -1,0 +1,132 @@
+OmniSAM
+Copyright 2026 The OmniSAM Authors
+
+The OmniSAM repository (omnisam/, comfyui/, scripts/, tests/, and __init__.py)
+is licensed under the GNU General Public License version 3 (see LICENSE),
+consistent with ComfyUI and the SuperSAM modules adapted under GPL-3.0.
+
+Standalone components free of GPL-3.0 code (app_sdk/ and the self-trained
+omni_alpha_fusion_v1.safetensors weights) are additionally released under the
+Apache License, Version 2.0 (see LICENSE-APACHE). Neither license covers
+third-party weights downloaded or bundled at run time. Per-component details
+are in THIRD_PARTY_LICENSES.md.
+
+
+1. Component licensing
+----------------------
+
+* OmniSAM source code in omnisam/, comfyui/, scripts/, tests/, and __init__.py:
+  GNU GPL version 3 (LICENSE).
+
+* Standalone ONNX Runtime SDK (app_sdk/) and standalone fusion head ONNX export
+  (omnisam-fusion-head.onnx): Apache-2.0 (LICENSE-APACHE).
+
+* The OmniSAM fusion head weights, omni_alpha_fusion_v1.safetensors:
+  Apache-2.0 (LICENSE-APACHE). The head was trained from scratch for this
+  project and contains no third-party pretrained parameters. Training used
+  images from the P3M-10K, AIM-500 and AM-2K datasets and synthetic video clips
+  composed from them, with BEN3 and SAM 3.1 frozen to supply features and
+  coarse masks.
+
+
+2. Third-party code adapted into this repository
+------------------------------------------------
+
+* SuperSAM, by alisson-anjos (https://github.com/alisson-anjos/SuperSAM)
+  The bridge, layer fusion and LoRA modules in
+  omnisam/backends/molmo3_bridge.py, and the ConvRot INT8 linear layer in
+  omnisam/quant/int8_convrot.py, are adapted from SuperSAM and modified for
+  OmniSAM under GNU GPL-3.0 (SuperSAM's repository LICENSE file). Note that
+  SuperSAM's README and model card mention Apache-2.0; OmniSAM treats those
+  two files and the combined repository as GPL-3.0 to comply with the upstream
+  LICENSE file.
+
+* BEN3, by Prama LLC, and the ComfyUI-BEN3 runtime (MIT)
+  BEN3FeatureExtractor in omnisam/optimize/compile_runner.py follows the BEN3
+  decoder forward path. The MIT notice is reproduced in
+  THIRD_PARTY_LICENSES.md.
+
+
+3. Model weights with their own terms
+-------------------------------------
+
+The OmniSAM source repository does not include these weights. Users obtain
+them from their publishers, for example with scripts/download_assets.py.
+
+* SAM 3.1 (Meta Platforms): SAM License.
+  https://github.com/facebookresearch/sam3/blob/main/LICENSE
+  The OmniSAM release bundle does not include SAM 3.1 weights. If you
+  redistribute them, or a file that contains them, do so under the SAM License
+  and include a copy of it. Its trade-control and use restrictions apply.
+
+* BEN3 (Prama LLC): MIT for the code. The checkpoint also contains a Meta
+  DINOv3 ViT-B/16 encoder, which is governed by the DINOv3 License
+  (DINOV3_LICENSE.md). ben3_fp16.safetensors is fetched separately from
+  upstream.
+
+* Molmo3-4B (Allen Institute for AI, allenai/Molmo3-4B): Apache-2.0. The
+  model card also states that it is intended for research and educational use
+  under Ai2's Responsible Use Guidelines, and that it was trained on
+  third-party datasets restricted to academic and non-commercial research use.
+  Review this before any commercial use.
+
+* SuperSAM bridge weights and INT8 ConvRot Molmo3-4B weights
+  (Alissonerdx/SuperSAM on Hugging Face): SuperSAM's model card mentions
+  Apache-2.0 while the repository ships a GPL-3.0 LICENSE file. Review the
+  Molmo3-4B non-commercial training-data notice above before use.
+
+
+4. Redistributing exported or packed models
+-------------------------------------------
+
+BEN3-derived files. Every file that embeds BEN3 weights also embeds DINOv3
+materials. This includes ONNX exports such as omnisam-1024.onnx,
+omnisam-fg-1024.onnx, omnisam-video-512.onnx, and any custom export that
+embeds BEN3, plus TensorRT BEN3 engines. If you distribute one:
+
+  a. Distribute the DINOv3 materials in it only under the DINOv3 License, and
+     ship a copy of DINOV3_LICENSE.md with it.
+  b. Keep this attribution with it:
+     "Contains Meta DINOv3 materials, subject to the DINOv3 License."
+  c. Pass on the acceptable-use terms of that license: comply with applicable
+     law, including trade controls and privacy law; do not reverse engineer
+     the DINOv3 materials or encourage others to; and do not use them for
+     ITAR-controlled activities, military or warfare purposes, nuclear
+     industries or applications, espionage, or the development or use of guns
+     or illegal weapons.
+  d. Acknowledge DINOv3 in publications about research that uses it.
+  e. Include the BEN3 MIT notice from THIRD_PARTY_LICENSES.md.
+
+Fusion head only. omnisam-fusion-head.onnx and the TensorRT fusion head engine
+contain no BEN3 or DINOv3 weights and are Apache-2.0. At run time they need
+BEN3 features, and BEN3's terms apply to the model that produces them.
+
+Unified bundle. "omnisam pack" builds omnisam_v1_unified.safetensors on your
+machine from SAM 3.1, BEN3 (with DINOv3), Molmo3-4B, the SuperSAM bridge and
+the OmniSAM fusion head. Do not redistribute it unless you satisfy all of
+those licenses together, including the DINOv3 License and the SAM License.
+The bundle metadata lists "MIT + Meta DINOv3 License" for BEN3 and does
+not replace the terms above.
+
+
+5. Software used at run time
+----------------------------
+
+OmniSAM imports ComfyUI (GNU GPL version 3) for SAM 3.1 inference and node
+integration. ComfyUI is not included. If you distribute a combined work with
+ComfyUI, GPL-3.0 terms apply to that combination.
+
+PyTorch, Transformers, ONNX Runtime, OpenCV, TensorRT and the other libraries
+are installed separately under their own licenses.
+
+SAM, DINOv3, Molmo, BEN3, ComfyUI and TensorRT are names of their respective
+owners. OmniSAM is not affiliated with or endorsed by them.
+
+
+6. Sample and showcase assets
+-----------------------------
+
+The PNG files under assets/ (sample_portrait.png, sample_portrait_ref.png,
+omnisam_param_sweep.png and omnisam_video_showcase.png) are synthetic
+AI-generated evaluation images produced for OmniSAM and contain no
+third-party copyrighted media or real individuals.

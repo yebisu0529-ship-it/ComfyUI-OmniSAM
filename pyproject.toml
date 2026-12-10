@@ -1,0 +1,46 @@
+[build-system]
+requires = ["setuptools>=77"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "omnisam"
+version = "1.0.0"
+description = "ComfyUI nodes and Python tools for image and video segmentation, background removal, and alpha matting"
+readme = "README.md"
+requires-python = ">=3.11"
+license = "GPL-3.0-only"
+license-files = ["LICENSE", "LICENSE-APACHE", "NOTICE", "DINOV3_LICENSE.md", "THIRD_PARTY_LICENSES.md"]
+dependencies = [
+    "torch>=2.4",
+    "transformers>=4.56",
+    "safetensors>=0.4.5",
+    "huggingface-hub>=0.34",
+    "Pillow>=10.0",
+    "numpy>=1.24",
+    "opencv-python>=4.9",
+]
+
+[project.scripts]
+omnisam = "omnisam.cli:main"
+
+[project.urls]
+Homepage = "https://github.com/yebisu0529-ship-it/ComfyUI-OmniSAM"
+Repository = "https://github.com/yebisu0529-ship-it/ComfyUI-OmniSAM"
+Models = "https://huggingface.co/StudioYebisu-ship-it/OmniSAM"
+
+[project.optional-dependencies]
+test = ["pytest>=8"]
+molmo = ["transformers>=5.14.1", "torchvision"]
+
+[tool.setuptools.packages.find]
+include = ["omnisam*", "comfyui*", "scripts"]
+
+[tool.comfy]
+PublisherId = "yebisu0529-ship-it"
+DisplayName = "ComfyUI OmniSAM"
+Icon = ""
+includes = []
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+markers = ["real_gpu: requires the local ComfyUI runtime, model weights, and CUDA"]

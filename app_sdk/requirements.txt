@@ -1,0 +1,9 @@
+# Runtime dependencies of app_sdk/omnisam_ort.py (Python 3.10 or newer).
+numpy>=1.24
+pillow>=10.0
+onnxruntime>=1.18
+
+# To run on a GPU, replace the onnxruntime line above with one of these.
+# Install only one ONNX Runtime package. All of them provide the `onnxruntime` module.
+# onnxruntime-gpu>=1.18       # CUDA
+# onnxruntime-directml>=1.18  # DirectML (Windows)

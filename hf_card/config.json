@@ -1,0 +1,14 @@
+{
+  "model_type": "omnisam_alpha_fusion",
+  "architecture": "OmniAlphaFusionHead",
+  "arch_version": "v2_bn_aspp",
+  "num_parameters": 4632044,
+  "in_channels": 15,
+  "hidden_channels": 128,
+  "encoder_channels": [24, 64, 128, 192],
+  "ben3_feature_channels": [64, 256],
+  "supported_buckets": [512, 768, 1024],
+  "torch_dtype": "float32",
+  "weights_file": "omni_alpha_fusion_v1.safetensors",
+  "license": "apache-2.0"
+}
