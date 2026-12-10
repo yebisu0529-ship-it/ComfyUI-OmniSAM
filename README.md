@@ -11,7 +11,11 @@
 
 OmniSAM turns a coarse mask into a soft alpha matte with straight (unpremultiplied) foreground colors. It picks the lightest route that can answer your request, then refines the result with `OmniAlphaFusionHead` v2, a 4.63M parameter network that fuses BEN3 features with those coarse masks.
 
-![OmniSAM v2 on a 10-second portrait clip: hair detail, background pedestrian suppression, and frame-to-frame stability](assets/omnisam_video_showcase.png)
+![OmniSAM v2 semantic video matting split demo: isolating the woman wearing a red coat from a multi-person street cafe scene](assets/omnisam_demo.webp)
+
+Full-resolution 24fps comparison video: [omnisam_demo_split.mp4](https://github.com/yebisu0529-ship-it/ComfyUI-OmniSAM/releases/download/v1.0.0/omnisam_demo_split.mp4)
+
+![OmniSAM v2 full-frame semantic isolation and macro wind-blown hair detail](assets/omnisam_video_showcase.png)
 
 ## How it works
 
@@ -326,4 +330,4 @@ The upstream models that OmniSAM loads keep their own licenses:
 
 The unified checkpoint built by `omnisam pack`, and the ONNX files that embed BEN3, include third-party weights, so the upstream terms apply if you redistribute them. See [NOTICE](NOTICE) and [THIRD_PARTY_LICENSES.md](THIRD_PARTY_LICENSES.md).
 
-Sample and showcase PNGs under `assets/` (`sample_portrait.png`, `sample_portrait_ref.png`, `omnisam_param_sweep.png`, `omnisam_video_showcase.png`) are synthetic AI-generated evaluation images produced specifically for OmniSAM and contain no third-party copyrighted media or real individuals.
+Sample and showcase visual assets under `assets/` (`sample_portrait.png`, `sample_portrait_ref.png`, `omnisam_param_sweep.png`, `omnisam_video_showcase.png`, `omnisam_demo.webp`) are synthetic AI-generated evaluation media produced specifically for OmniSAM and contain no third-party copyrighted media or real individuals.

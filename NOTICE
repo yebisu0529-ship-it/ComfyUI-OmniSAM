@@ -126,7 +126,7 @@ owners. OmniSAM is not affiliated with or endorsed by them.
 6. Sample and showcase assets
 -----------------------------
 
-The PNG files under assets/ (sample_portrait.png, sample_portrait_ref.png,
-omnisam_param_sweep.png and omnisam_video_showcase.png) are synthetic
-AI-generated evaluation images produced for OmniSAM and contain no
+The visual assets under assets/ (sample_portrait.png, sample_portrait_ref.png,
+omnisam_param_sweep.png, omnisam_video_showcase.png and omnisam_demo.webp) are
+synthetic AI-generated evaluation media produced for OmniSAM and contain no
 third-party copyrighted media or real individuals.
