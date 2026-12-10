@@ -40,7 +40,6 @@ LEAK_PATTERNS = {
         "DWD_ULT" + "RAFRAME",
         "mio-" + "baseline",
         "X\u306b\u6295\u7a3f\u3059\u308b\u3084\u3064",
-        "Alpha" + "Cut-maxxing",
         "h3-" + "pika",
     ))), re.IGNORECASE),
     "Hugging Face token": re.compile(r"\b" + "h" + "f_" + r"[A-Za-z0-9]{12,}"),

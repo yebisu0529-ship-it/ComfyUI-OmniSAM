@@ -145,6 +145,8 @@ The image shows example presets, including a `Decontam Off` column. This runner 
 
 All four files are FP32, opset 20, with the weights stored inside the file. They contain no `BatchNormalization` ops. They are built from `ben3_fp16.safetensors` and the BN-folded fusion head `omni_alpha_fusion_v1.safetensors` (`v2_bn_aspp`), and exported to `exports/onnx/`, which git ignores.
 
+Pre-exported binaries (with `DINOV3_LICENSE.md`, `BEN3-MIT.txt`, and `LICENSE-APACHE`) are hosted at [StudioYebisu-ship-it/AlphaCut-maxxing-ONNX](https://huggingface.co/StudioYebisu-ship-it/AlphaCut-maxxing-ONNX).
+
 | Model | Size (bytes) | Size (MiB) | `COREML_CACHE_KEY` | SHA-256 |
 | --- | ---: | ---: | --- | --- |
 | `omnisam-1024.onnx` | 462,792,398 | 441.4 | `c81c135610fbbe154c2b104c17a4c8be` | `244bedb55d9d95bd3a04a3caed3833067a1d9e4b417c5bdf6b0a2acda035b64b` |
