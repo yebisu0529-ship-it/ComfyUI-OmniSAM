@@ -5,7 +5,7 @@
 ![License: GPL-3.0](https://img.shields.io/badge/license-GPL--3.0-blue) ![Weights & App SDK: Apache-2.0](https://img.shields.io/badge/weights%20%26%20app__sdk-Apache--2.0-brightgreen)
 ![Python 3.11+](https://img.shields.io/badge/python-3.11%2B-blue)
 ![ComfyUI custom nodes](https://img.shields.io/badge/ComfyUI-7%20nodes-green)
-[![Hugging Face](https://img.shields.io/badge/Hugging%20Face-OmniSAM-yellow)](https://huggingface.co/StudioYebisu-ship-it/OmniSAM)
+[![Hugging Face](https://img.shields.io/badge/Hugging%20Face-OmniSAM%20Head-yellow)](https://huggingface.co/StudioYebisu-ship-it/OmniSAM) [![Hugging Face Unified](https://img.shields.io/badge/Hugging%20Face-OmniSAM%20Unified-orange)](https://huggingface.co/StudioYebisu-ship-it/OmniSAM-v1-Unified) [![Hugging Face ONNX](https://img.shields.io/badge/Hugging%20Face-ONNX-lightgrey)](https://huggingface.co/StudioYebisu-ship-it/AlphaCut-maxxing-ONNX)
 
 > 日本語: 画像と動画の背景除去・アルファマット生成ツールです。ComfyUI カスタムノード、CLI、Python API として使え、テキスト、参照画像、点、矩形で対象を指定できます。
 
@@ -76,6 +76,21 @@ Run `pip` with the Python environment that runs ComfyUI.
 
 From `ComfyUI/custom_nodes/ComfyUI-OmniSAM`:
 
+#### Option A: Download the pre-packed unified checkpoint (fastest)
+
+Fetch `omnisam_v1_unified.safetensors` (about 5.29 GiB) and `molmo3_config/` directly from [`StudioYebisu-ship-it/OmniSAM-v1-Unified`](https://huggingface.co/StudioYebisu-ship-it/OmniSAM-v1-Unified) without running `omnisam pack` (redistributed under the combined upstream terms detailed in that repository's `NOTICE`):
+
+```bash
+pip install -e .   # adds the `omnisam` command
+python scripts/download_assets.py --unified --verify-sha256
+# Or install directly into ComfyUI/models/omnisam/:
+# python scripts/download_assets.py --unified --comfy-root ../.. --verify-sha256
+```
+
+#### Option B: Pack locally from upstream checkpoints
+
+Keep the pure Apache-2.0 fusion head from [`StudioYebisu-ship-it/OmniSAM`](https://huggingface.co/StudioYebisu-ship-it/OmniSAM) separate and build `weights/omnisam_v1_unified.safetensors` locally:
+
 ```bash
 pip install -e .   # adds the `omnisam` command
 python scripts/download_assets.py --fusion-weights --verify-sha256
@@ -87,19 +102,21 @@ omnisam pack
 
 | Asset | Source on Hugging Face | Saved to |
 | --- | --- | --- |
-| Fusion head | `StudioYebisu-ship-it/OmniSAM` | `weights/` |
+| Pre-packed unified checkpoint + `molmo3_config/` | [`StudioYebisu-ship-it/OmniSAM-v1-Unified`](https://huggingface.co/StudioYebisu-ship-it/OmniSAM-v1-Unified) (`--unified`) | `weights/` (or `ComfyUI/models/omnisam/` with `--comfy-root`) |
+| Fusion head (Apache-2.0) | [`StudioYebisu-ship-it/OmniSAM`](https://huggingface.co/StudioYebisu-ship-it/OmniSAM) (`--fusion-weights`) | `weights/` |
 | SAM 3.1 Multiplex FP16 | `Comfy-Org/sam3.1` | `ComfyUI/models/checkpoints/` |
 | BEN3 FP16 | `StudioYebisu-ship-it/BEN3-safetensors-ComfyUI` | `ComfyUI/models/background_removal/` |
 | Molmo3 INT8 donor and Plato's Key bridge | `Alissonerdx/SuperSAM` | `weights/raw/` |
 | Molmo3 processor, config, and model code | `allenai/Molmo3-4B` | `weights/molmo3_config/` |
 
-`omnisam pack` builds `weights/omnisam_v1_unified.safetensors` (about 5.29 GiB) from those files. Every loader reads this one file. The Molmo bridge download requires at least 25 GB of free disk space. The ComfyUI loaders also find it in `ComfyUI/models/omnisam/`. If you move it, pass `--checkpoint` to the CLI (or the path to `from_unified`), and keep `weights/molmo3_config/` in place.
+Every loader reads `omnisam_v1_unified.safetensors`. The local Molmo bridge download requires at least 25 GB of free disk space; the `--unified` download requires at least 8 GB. The ComfyUI loaders find the checkpoint in `ComfyUI/models/omnisam/` or `weights/`, and `load_unified_checkpoint` also discovers a sibling `molmo3_config/` placed next to `omnisam_v1_unified.safetensors` (for example `ComfyUI/models/omnisam/molmo3_config/`). If you move only the `.safetensors` file, pass `--checkpoint` to the CLI (or the path to `from_unified`) and keep `weights/molmo3_config/` or a sibling `molmo3_config/` alongside it.
 
 | Environment variable | Purpose |
 | --- | --- |
 | `OMNISAM_COMFY_ROOT` | ComfyUI root. Auto-detected when installed under `custom_nodes`. |
 | `OMNISAM_WEIGHTS_DIR` | Location of the `weights/` folder. |
 | `OMNISAM_HF_REPO` | Alternative Hugging Face repository for the fusion weights. |
+| `OMNISAM_UNIFIED_HF_REPO` | Alternative Hugging Face repository for `--unified`. |
 
 The semantic route loads Molmo3's custom model code from `weights/molmo3_config/` with `trust_remote_code=True`.
 
@@ -291,7 +308,7 @@ Single-shot PyTorch evaluation at `512 x 512` on an NVIDIA RTX PRO 6000 Blackwel
 
 ## Standalone ONNX SDK
 
-Export once with `omnisam export-onnx` (needs `onnx`), then run without PyTorch:
+Pre-exported ONNX binaries are hosted at [`StudioYebisu-ship-it/AlphaCut-maxxing-ONNX`](https://huggingface.co/StudioYebisu-ship-it/AlphaCut-maxxing-ONNX), or you can export locally with `omnisam export-onnx` (needs `onnx`), then run without PyTorch:
 
 ```bash
 pip install -r app_sdk/requirements.txt

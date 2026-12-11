@@ -23,6 +23,15 @@ datasets:
 
 A 4,632,044 parameter matting head that refines coarse masks into alpha and straight foreground RGB using BEN3 features. It is the trained component of [OmniSAM](https://github.com/yebisu0529-ship-it/ComfyUI-OmniSAM), an image and video segmentation and matting pipeline built on BEN3, SAM 3.1, and Molmo3-4B.
 
+## Related Repositories
+
+| Repository | Contents | License |
+| --- | --- | --- |
+| [`StudioYebisu-ship-it/OmniSAM`](https://huggingface.co/StudioYebisu-ship-it/OmniSAM) (this repo) | Fusion head only (`omni_alpha_fusion_v1.safetensors`, `18,578,552` bytes) | Apache-2.0 |
+| [`StudioYebisu-ship-it/OmniSAM-v1-Unified`](https://huggingface.co/StudioYebisu-ship-it/OmniSAM-v1-Unified) | Ready-to-use all-in-one checkpoint (`omnisam_v1_unified.safetensors`, ~5.29 GiB) + `molmo3_config/` | Multi-license (SAM License, DINOv3 License, MIT, Apache-2.0, GPL-3.0) |
+| [`StudioYebisu-ship-it/AlphaCut-maxxing-ONNX`](https://huggingface.co/StudioYebisu-ship-it/AlphaCut-maxxing-ONNX) | Standalone zero-PyTorch ONNX Runtime exports (`omnisam-1024.onnx`, `omnisam-fg-1024.onnx`, `omnisam-video-512.onnx`, `omnisam-fusion-head.onnx`) | MIT + DINOv3 License + Apache-2.0 |
+| [`yebisu0529-ship-it/ComfyUI-OmniSAM`](https://github.com/yebisu0529-ship-it/ComfyUI-OmniSAM) | Source repository: 7 ComfyUI custom nodes, CLI, and Python API | GNU GPL-3.0 (`omnisam/`, `comfyui/`), Apache-2.0 (`app_sdk/`) |
+
 ## What is in this repository
 
 | File | Contents |
@@ -53,7 +62,19 @@ The input channels are RGB (3), target and distractor mask logits (2), trimap ba
 
 ## Use with OmniSAM
 
-Install [ComfyUI-BEN3](https://github.com/yebisu0529-ship-it/ComfyUI-BEN3) first, then clone OmniSAM into `ComfyUI/custom_nodes/` and run:
+Install [ComfyUI-BEN3](https://github.com/yebisu0529-ship-it/ComfyUI-BEN3) first, then clone OmniSAM into `ComfyUI/custom_nodes/`.
+
+### Option A: Download the pre-packed unified checkpoint (fastest)
+
+If you want one ready-to-run file without packing locally, download `omnisam_v1_unified.safetensors` and `molmo3_config/` from [`StudioYebisu-ship-it/OmniSAM-v1-Unified`](https://huggingface.co/StudioYebisu-ship-it/OmniSAM-v1-Unified):
+
+```bash
+cd ComfyUI/custom_nodes/ComfyUI-OmniSAM
+pip install -e .
+python scripts/download_assets.py --unified --verify-sha256
+```
+
+### Option B: Pack locally from this Apache-2.0 head and upstream checkpoints
 
 ```bash
 cd ComfyUI/custom_nodes/ComfyUI-OmniSAM

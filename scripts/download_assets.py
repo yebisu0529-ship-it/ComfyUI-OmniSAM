@@ -9,7 +9,9 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
 FUSION_WEIGHTS = "omni_alpha_fusion_v1.safetensors"
+UNIFIED_WEIGHTS = "omnisam_v1_unified.safetensors"
 DEFAULT_HF_REPO = "StudioYebisu-ship-it/OmniSAM"
+DEFAULT_UNIFIED_HF_REPO = "StudioYebisu-ship-it/OmniSAM-v1-Unified"
 COMFY_MODELS = {
     "sam": ("Comfy-Org/sam3.1", "checkpoints/sam3.1_multiplex_fp16.safetensors"),
     "ben3": ("StudioYebisu-ship-it/BEN3-safetensors-ComfyUI", "ben3_fp16.safetensors"),
@@ -43,6 +45,38 @@ def check_free_space(path: Path, minimum_gb: int) -> None:
         raise SystemExit(f"At least {minimum_gb} GB of free disk space is required")
 
 
+def _parse_sha256sums(manifest: Path) -> dict[str, str]:
+    """Parse a SHA256SUMS.txt file into relative-path -> lowercase hex digest mappings."""
+    hashes: dict[str, str] = {}
+    for line in manifest.read_text(encoding="utf-8-sig").splitlines():
+        fields = line.split(maxsplit=1)
+        if len(fields) == 2:
+            digest, filename = fields
+            hashes[filename.lstrip("*").removeprefix("./")] = digest.lower()
+    return hashes
+
+
+def _verify_file_sha256(path: Path, expected: str, label: str) -> None:
+    with path.open("rb") as stream:
+        actual = hashlib.file_digest(stream, "sha256").hexdigest()
+    if actual != expected.lower():
+        raise SystemExit(f"SHA-256 mismatch for {label}: expected {expected}, got {actual}")
+
+
+def _raise_hf_unavailable(exc: Exception, repo: str, destination: Path, repo_flag: str) -> None:
+    status = getattr(getattr(exc, "response", None), "status_code", None)
+    if status not in (401, 403, 404):
+        raise exc
+    raise SystemExit(
+        f"Release asset unavailable at https://huggingface.co/{repo} (HTTP {status}). "
+        "If gated, request access and sign in with the Hugging Face CLI. "
+        "If unpublished, obtain the weight and its SHA-256 from the release maintainer "
+        f"and install the verified file manually at {destination}. "
+        "If only SHA256SUMS.txt is missing, pass --verify-sha256 DIGEST. "
+        f"Use {repo_flag} to select a different repository."
+    ) from None
+
+
 def download_fusion(repo: str, expected: str | None) -> Path:
     from huggingface_hub import hf_hub_download
     from huggingface_hub.utils import HfHubHTTPError
@@ -53,34 +87,83 @@ def download_fusion(repo: str, expected: str | None) -> Path:
         try:
             if expected == "manifest":
                 manifest = Path(hf_hub_download(repo, "SHA256SUMS.txt", local_dir=staging))
-                hashes = {}
-                for line in manifest.read_text(encoding="utf-8-sig").splitlines():
-                    fields = line.split(maxsplit=1)
-                    if len(fields) == 2:
-                        digest, filename = fields
-                        hashes[filename.lstrip("*").removeprefix("./")] = digest
+                hashes = _parse_sha256sums(manifest)
                 expected = hashes.get(FUSION_WEIGHTS) or hashes.get(f"weights/{FUSION_WEIGHTS}")
                 if not expected or not re.fullmatch(r"[0-9a-fA-F]{64}", expected):
                     raise SystemExit(f"SHA256SUMS.txt has no valid digest for {FUSION_WEIGHTS}")
             weight = Path(hf_hub_download(repo, FUSION_WEIGHTS, local_dir=staging))
         except HfHubHTTPError as exc:
-            status = getattr(exc.response, "status_code", None)
-            if status not in (401, 403, 404):
-                raise
-            raise SystemExit(
-                f"Release asset unavailable at https://huggingface.co/{repo} (HTTP {status}). "
-                "If gated, request access and sign in with the Hugging Face CLI. "
-                "If unpublished, obtain the weight and its SHA-256 from the release maintainer "
-                f"and install the verified file manually at {destination}. "
-                "If only SHA256SUMS.txt is missing, pass --verify-sha256 DIGEST. "
-                "Use --hf-repo to select a different release repository."
-            ) from None
+            _raise_hf_unavailable(exc, repo, destination, "--hf-repo")
 
         if expected:
-            with weight.open("rb") as stream:
-                actual = hashlib.file_digest(stream, "sha256").hexdigest()
-            if actual != expected.lower():
-                raise SystemExit(f"SHA-256 mismatch for {FUSION_WEIGHTS}: expected {expected}, got {actual}")
+            _verify_file_sha256(weight, expected, FUSION_WEIGHTS)
+        weight.replace(destination)
+    return destination
+
+
+def download_unified(
+    repo: str,
+    expected: str | None,
+    comfy_root: Path | None = None,
+    *,
+    include_molmo_config: bool = True,
+) -> Path:
+    """Download the pre-packed OmniSAM unified checkpoint and sibling molmo3_config."""
+    from huggingface_hub import hf_hub_download, snapshot_download
+    from huggingface_hub.utils import HfHubHTTPError
+
+    target_dir = (comfy_root / "models" / "omnisam") if comfy_root is not None else (ROOT / "weights")
+    target_dir.mkdir(parents=True, exist_ok=True)
+    check_free_space(target_dir, 8)
+    destination = target_dir / UNIFIED_WEIGHTS
+
+    with tempfile.TemporaryDirectory(prefix=".unified-", dir=target_dir) as staging:
+        manifest_hashes: dict[str, str] | None = None
+        weight_digest = expected
+        try:
+            if expected == "manifest":
+                manifest = Path(hf_hub_download(repo, "SHA256SUMS.txt", local_dir=staging))
+                manifest_hashes = _parse_sha256sums(manifest)
+                weight_digest = manifest_hashes.get(UNIFIED_WEIGHTS) or manifest_hashes.get(f"weights/{UNIFIED_WEIGHTS}")
+                if not weight_digest or not re.fullmatch(r"[0-9a-fA-F]{64}", weight_digest):
+                    raise SystemExit(f"SHA256SUMS.txt has no valid digest for {UNIFIED_WEIGHTS}")
+            weight = Path(hf_hub_download(repo, UNIFIED_WEIGHTS, local_dir=staging))
+            if include_molmo_config:
+                snapshot_download(repo, local_dir=staging, allow_patterns=["molmo3_config/*"])
+        except HfHubHTTPError as exc:
+            _raise_hf_unavailable(exc, repo, destination, "--unified-repo")
+
+        if weight_digest:
+            _verify_file_sha256(weight, weight_digest, UNIFIED_WEIGHTS)
+
+        staged_config_dir = Path(staging) / "molmo3_config"
+        staged_configs: list[Path] = []
+        if include_molmo_config and staged_config_dir.is_dir():
+            for src_file in sorted(staged_config_dir.iterdir()):
+                if not src_file.is_file() or src_file.name.startswith("."):
+                    continue
+                rel = f"molmo3_config/{src_file.name}"
+                if manifest_hashes is not None and rel in manifest_hashes:
+                    cfg_digest = manifest_hashes[rel]
+                    if not re.fullmatch(r"[0-9a-fA-F]{64}", cfg_digest):
+                        raise SystemExit(f"SHA256SUMS.txt has no valid digest for {rel}")
+                    _verify_file_sha256(src_file, cfg_digest, rel)
+                staged_configs.append(src_file)
+
+        if staged_configs:
+            config_dest = target_dir / "molmo3_config"
+            config_dest.mkdir(parents=True, exist_ok=True)
+            for src_file in staged_configs:
+                dest_file = config_dest / src_file.name
+                fd, tmp_name = tempfile.mkstemp(dir=config_dest, prefix=f".{src_file.name}.")
+                os.close(fd)
+                tmp_path = Path(tmp_name)
+                try:
+                    shutil.copyfile(src_file, tmp_path)
+                    tmp_path.replace(dest_file)
+                finally:
+                    tmp_path.unlink(missing_ok=True)
+
         weight.replace(destination)
     return destination
 
@@ -147,25 +230,32 @@ def main() -> None:
     assets.add_argument("--molmo-bridge", "--molmo3", action="store_const", dest="asset", const="molmo3", help="Download the compact Molmo bridge assets")
     assets.add_argument("--matting-data", "--datasets", action="store_const", dest="asset", const="datasets", help="Download the four Unit 3 parquet shards")
     assets.add_argument("--fusion-weights", action="store_const", dest="asset", const="fusion", help="Download the OmniSAM fusion release weights")
+    assets.add_argument("--unified", action="store_const", dest="asset", const="unified", help="Download the pre-packed OmniSAM unified checkpoint and Molmo3 config")
     assets.add_argument("--all", action="store_const", dest="asset", const="all", help="Download all models, bridge assets, and dataset shards")
-    assets.add_argument("--only", dest="asset", choices=("sam", "ben3", "molmo3", "datasets", "fusion"))
-    parser.add_argument("--comfy-root", type=Path, help="ComfyUI root for --sam and --ben3 (defaults to OMNISAM_COMFY_ROOT)")
+    assets.add_argument("--only", dest="asset", choices=("sam", "ben3", "molmo3", "datasets", "fusion", "unified"))
+    parser.add_argument("--comfy-root", type=Path, help="ComfyUI root for --sam, --ben3, or optional --unified target")
     parser.add_argument("--hf-repo", default=os.environ.get("OMNISAM_HF_REPO") or DEFAULT_HF_REPO, help="Hugging Face repository for the fusion weights")
-    parser.add_argument("--verify-sha256", nargs="?", const="manifest", metavar="DIGEST", help="Verify fusion weights against a supplied SHA-256 or the release SHA256SUMS.txt")
+    parser.add_argument("--unified-repo", default=os.environ.get("OMNISAM_UNIFIED_HF_REPO") or DEFAULT_UNIFIED_HF_REPO, help="Hugging Face repository for the unified checkpoint")
+    parser.add_argument("--verify-sha256", nargs="?", const="manifest", metavar="DIGEST", help="Verify fusion or unified weights against a supplied SHA-256 or the release SHA256SUMS.txt")
     args = parser.parse_args()
 
     if args.verify_sha256:
-        if args.asset not in ("fusion", "all"):
-            parser.error("--verify-sha256 requires --fusion-weights, --only fusion, or --all")
+        if args.asset not in ("fusion", "unified", "all"):
+            parser.error("--verify-sha256 requires --fusion-weights, --unified, --only fusion|unified, or --all")
         if args.verify_sha256 != "manifest" and not re.fullmatch(r"[0-9a-fA-F]{64}", args.verify_sha256):
             parser.error("--verify-sha256 expects a 64-character hexadecimal digest")
 
     selected = ("fusion", "sam", "ben3", "molmo3", "datasets") if args.asset == "all" else (args.asset,)
+    root: Path | None = None
     if any(asset in COMFY_MODELS for asset in selected):
-        root = args.comfy_root or os.environ.get("OMNISAM_COMFY_ROOT")
-        if not root:
+        raw_root = args.comfy_root or os.environ.get("OMNISAM_COMFY_ROOT")
+        if not raw_root:
             parser.error("SAM and BEN3 downloads require --comfy-root or OMNISAM_COMFY_ROOT")
-        root = Path(root).expanduser().resolve()
+        root = Path(raw_root).expanduser().resolve()
+        if not root.is_dir():
+            parser.error(f"ComfyUI root is not a directory: {root}")
+    elif "unified" in selected and args.comfy_root is not None:
+        root = args.comfy_root.expanduser().resolve()
         if not root.is_dir():
             parser.error(f"ComfyUI root is not a directory: {root}")
 
@@ -174,6 +264,8 @@ def main() -> None:
             print(download_comfy_model(asset, root), flush=True)
         elif asset == "fusion":
             print(download_fusion(args.hf_repo, args.verify_sha256), flush=True)
+        elif asset == "unified":
+            print(download_unified(args.unified_repo, args.verify_sha256, root), flush=True)
         elif asset == "molmo3":
             download_molmo_bridge()
         else:

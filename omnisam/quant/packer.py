@@ -205,6 +205,17 @@ def inspect_unified_checkpoint(path: str | Path = DEFAULT_UNIFIED_PATH) -> dict:
         return json.loads(raw_meta["omnisam_manifest_json"])
 
 
+def _resolve_molmo_config_dir(ckpt_path: Path, molmo_config_dir: str | Path) -> Path:
+    """Prefer explicit molmo_config_dir when valid, else sibling molmo3_config next to checkpoint."""
+    configured = Path(molmo_config_dir)
+    if (configured / "config.json").is_file():
+        return configured
+    sibling = ckpt_path.parent / "molmo3_config"
+    if (sibling / "config.json").is_file():
+        return sibling
+    return configured
+
+
 def load_unified_checkpoint(
     path: str | Path = DEFAULT_UNIFIED_PATH,
     device: str | torch.device = "auto",
@@ -263,10 +274,11 @@ def load_unified_checkpoint(
 
     molmo = None
     if molmo_state is not None and bridge_state is not None:
+        resolved_molmo_config_dir = _resolve_molmo_config_dir(ckpt_path, molmo_config_dir)
         molmo = Molmo3Bridge(
             sam31=sam31,
             device=target_device,
-            config_dir=molmo_config_dir,
+            config_dir=resolved_molmo_config_dir,
             molmo_state_dict=molmo_state,
             bridge_state_dict=bridge_state,
             metadata_dict=manifest["molmo_metadata"],
